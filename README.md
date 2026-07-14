@@ -86,8 +86,10 @@ graph TB
     WEB -. 같은 스키마 .- ZOD
     API -. 같은 스키마 .- ZOD
 
-    CICD["GitHub Actions → ghcr.io → SSH"] -->|deploy| VM
-    WEB2["push"] -->|auto deploy| WEB
+    PUSH["git push · main<br/>(monorepo)"]
+    PUSH -->|"web/** 변경 → Vercel 자동 배포"| WEB
+    PUSH -->|"api/** 변경"| GHA["GitHub Actions<br/>build → ghcr.io → SSH"]
+    GHA -->|"docker compose up"| API
 ```
 
 - **보안 경계** — 외부 연동·시크릿은 전부 **서버(API)측**에서 처리하고, 브라우저에는 노출하지 않습니다. 인증은 passport-jwt + bcrypt.

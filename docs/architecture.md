@@ -29,7 +29,9 @@ VM (Docker Compose)
 
 - **web** — Vercel에 배포. 정적 자산·SSR은 Vercel 엣지가 처리.
 - **api / db** — 단일 VM에서 Docker Compose(`api` / `postgres` / `cloudflared`)로 운영. **Cloudflare Tunnel**이 VM에서 아웃바운드 커넥션을 열어 API를 노출하므로, VM에 **인바운드 포트를 열 필요가 없고** TLS는 Cloudflare 엣지가 종단합니다.
-- **배포 파이프라인** — GitHub Actions로 이미지를 빌드해 `ghcr.io`에 푸시하고 SSH로 VM에서 `docker compose`를 갱신. web은 push 시 Vercel이 자동 배포.
+- **배포 파이프라인 (경로 분기)** — `main`에 push하면 변경된 경로에 따라 **두 갈래로 배포**됩니다.
+  - `web/**` 변경 → **Vercel**이 자동 배포.
+  - `api/**` 변경 → **GitHub Actions**가 이미지를 빌드해 `ghcr.io`에 푸시하고 SSH로 VM에서 `docker compose`를 갱신.
 
 ---
 
