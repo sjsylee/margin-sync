@@ -12,7 +12,8 @@
 ![Prisma](https://img.shields.io/badge/Prisma-PostgreSQL-2D3748?style=flat-square&logo=prisma&logoColor=white)
 ![Zod](https://img.shields.io/badge/Zod-Schema-3E67B1?style=flat-square)
 ![Turborepo](https://img.shields.io/badge/Turborepo-pnpm-EF4444?style=flat-square&logo=turborepo&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Caddy-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Cloudflare Tunnel](https://img.shields.io/badge/Cloudflare-Tunnel-F38020?style=flat-square&logo=cloudflare&logoColor=white)
 
 > ⚠️ **실제 클라이언트 납품 프로젝트의 포트폴리오 에디션입니다.** 클라이언트 정보, 계산 산식, 외부 연동 방식, 계약·시크릿은 제외하고 **아키텍처와 엔지니어링 의사결정**만 담았습니다.  
 > ⚠️ *Portfolio edition of a real client project. Customer data, calculation formulas, external-integration details, and secrets are excluded — only architecture and engineering decisions remain.*
@@ -65,8 +66,10 @@ graph TB
         ZOD["zod 스키마 + 파생 타입<br/>계산 정책 (비공개)"]
     end
 
-    subgraph VM["VM · Docker Compose"]
-        CADDY["Caddy<br/>(HTTPS · reverse proxy)"]
+    CF["☁️ Cloudflare Edge<br/>(HTTPS / TLS 종단)"]
+
+    subgraph VM["VM · Docker Compose<br/>(인바운드 포트 개방 없음)"]
+        TUNNEL["cloudflared<br/>(Cloudflare Tunnel)"]
         API["NestJS 11<br/>module / controller / service"]
         DB[("PostgreSQL 16<br/>Prisma")]
     end
@@ -74,8 +77,9 @@ graph TB
     EXT["🔌 외부 연동<br/>(시세 · 환율 · 정산 — 방식 비공개)"]
 
     BROWSER -->|HTTPS| WEB
-    WEB -->|"REST (zod 검증)"| CADDY
-    CADDY --> API
+    WEB -->|"REST (zod 검증)"| CF
+    CF -->|"Tunnel (아웃바운드)"| TUNNEL
+    TUNNEL --> API
     API <--> DB
     API -.->|서버측 호출| EXT
 
@@ -88,7 +92,7 @@ graph TB
 
 - **보안 경계** — 외부 연동·시크릿은 전부 **서버(API)측**에서 처리하고, 브라우저에는 노출하지 않습니다. 인증은 passport-jwt + bcrypt.
 - **계층형 API** — NestJS module → controller → service 경계를 유지하고, 요청 검증은 `shared`의 zod 스키마(`nestjs-zod`)로 통일했습니다.
-- **분리 배포** — 웹(Vercel)과 API/DB(VM)를 분리하고, Caddy가 HTTPS(Let's Encrypt)와 리버스 프록시를, GitHub Actions가 이미지 빌드→배포를 담당합니다.
+- **분리 배포 + 무포트 노출** — 웹(Vercel)과 API/DB(VM)를 분리하고, **Cloudflare Tunnel(cloudflared)**로 VM에서 아웃바운드 터널을 열어 API를 외부에 노출합니다. **인바운드 포트를 열지 않고** TLS는 Cloudflare 엣지가 종단합니다. 이미지 빌드→배포는 GitHub Actions가 담당합니다.
 
 > 📐 더 자세한 런타임 구조는 [`docs/architecture.md`](docs/architecture.md) 참고.
 
@@ -149,7 +153,7 @@ export type Money = z.infer<typeof Money>;
 - **실제 클라이언트에게 납품·운영**까지 마친 시스템입니다. 수기 엑셀·PC 종속 업무를 **웹/모바일 자동화**로 전환했습니다.
 - 엑셀 수식으로는 한계였던 **다통화·통관·수수료가 얽힌 원가 계산**을 검색 한 번으로 자동화해, 매장에서 즉시 매입 판단이 가능해졌습니다.
 - 매입 ↔ 정산을 자동 매칭해 **세금 신고까지 이어지는 흐름**을 만들었습니다.
-- 프론트엔드(웹/모바일)부터 API·DB·배포(VM·Docker·Caddy·CI)까지 **혼자 end-to-end로 설계·구현·배포**했습니다.
+- 프론트엔드(웹/모바일)부터 API·DB·배포(VM·Docker·Cloudflare Tunnel·CI)까지 **혼자 end-to-end로 설계·구현·배포**했습니다.
 
 **한계 / 공개 범위**
 
@@ -165,7 +169,7 @@ export type Money = z.infer<typeof Money>;
 | Web | Next.js 15 (App Router) · React 19 · Tailwind · shadcn/ui · TanStack Query · react-hook-form + zod |
 | API | NestJS 11 · Prisma · PostgreSQL 16 · nestjs-zod · passport-jwt · bcrypt · pino |
 | Shared | zod 스키마 + 파생 타입 + 계산 정책(비공개) |
-| Infra | Docker Compose · Caddy(HTTPS) · GitHub Actions → ghcr.io → SSH · Vercel(web) |
+| Infra | Docker Compose · Cloudflare Tunnel(cloudflared) · GitHub Actions → ghcr.io → SSH · Vercel(web) |
 | Tooling | pnpm · Turborepo · ESLint 9 flat config · Prettier · Husky |
 
 ---

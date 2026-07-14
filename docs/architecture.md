@@ -18,14 +18,17 @@ Browser (web · mobile)
 Vercel ── Next.js 15 (App Router)         ← web/
    │  REST (zod 검증)
    ▼
+Cloudflare Edge (HTTPS / TLS 종단)
+   │  Tunnel (아웃바운드 · 인바운드 포트 개방 없음)
+   ▼
 VM (Docker Compose)
-   ├─ Caddy      HTTPS(Let's Encrypt) + reverse proxy
-   ├─ NestJS 11  API (module/controller/service)   ← api/
+   ├─ cloudflared  Cloudflare Tunnel 커넥터
+   ├─ NestJS 11    API (module/controller/service)   ← api/
    └─ PostgreSQL 16 (Prisma)
 ```
 
 - **web** — Vercel에 배포. 정적 자산·SSR은 Vercel 엣지가 처리.
-- **api / db** — 단일 VM에서 Docker Compose(`api` / `postgres` / `caddy`)로 운영. Caddy가 HTTPS를 자동 발급·갱신하고 API 앞단의 리버스 프록시 역할.
+- **api / db** — 단일 VM에서 Docker Compose(`api` / `postgres` / `cloudflared`)로 운영. **Cloudflare Tunnel**이 VM에서 아웃바운드 커넥션을 열어 API를 노출하므로, VM에 **인바운드 포트를 열 필요가 없고** TLS는 Cloudflare 엣지가 종단합니다.
 - **배포 파이프라인** — GitHub Actions로 이미지를 빌드해 `ghcr.io`에 푸시하고 SSH로 VM에서 `docker compose`를 갱신. web은 push 시 Vercel이 자동 배포.
 
 ---
@@ -38,7 +41,7 @@ pnpm workspace + Turborepo. 세 패키지로 관심사를 분리합니다.
 web/        Next.js 15 · React 19 · Tailwind · TanStack Query · react-hook-form
 api/        NestJS 11 · Prisma · PostgreSQL · nestjs-zod · passport-jwt · pino
 shared/     zod 스키마 + 파생 타입 + 계산 정책(비공개) — dist 패키지로 빌드
-infra/      docker-compose · Caddyfile · scripts
+infra/      docker-compose · cloudflared(tunnel) 설정 · scripts
 ```
 
 - `shared`는 빌드 산출물(`main: ./dist/index.js`)로 export되어 web/api가 동일 버전을 소비합니다.
