@@ -2,8 +2,8 @@
 
 # MarginSync
 
-**수기 엑셀·PC에 묶여 있던 리셀 매입·정산을, 어디서든 검색 한 번으로 자동 계산·매칭하는 웹 시스템**  
-*Client-delivered web app that automates multi-currency purchase costing and purchase↔settlement matching for resellers*
+**KREAM 보관판매가·SMBS 예상 환율·Excel 계산으로 나뉘어 있던 매입 판단을, 웹·모바일의 한 흐름으로 연결한 시스템**  
+*Client-delivered web app connecting product pricing, expected FX, purchase costing, and settlement workflows for resellers*
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-111827?style=flat-square&logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-2563EB?style=flat-square&logo=react&logoColor=white)
@@ -24,13 +24,13 @@
 
 ## 🎯 Problem / 문제인식
 
-리셀 셀러에게 매입은 계산 싸움입니다. 일본·중국·유럽 매장에서 사 온 상품의 **실제 한화 원가**를 알려면 당일 환율, 통관·부가세, 관세사·택배 수수료, 카드·백화점 포인트, 판매자 등급별 플랫폼 수수료까지 얹어야 하는데, 이걸 **42컬럼짜리 엑셀 시트에 수기로** 관리하고 있었습니다. 게다가 그 엑셀은 **PC에서만** 열려서, 매장에서 물건을 앞에 두고 "지금 사면 남는가"를 즉석에서 판단할 수 없었습니다.
+리셀 셀러가 매입 여부를 판단하려면 보관판매가와 환율을 확인한 뒤, 통관·부가세·관세사·택배 수수료, 카드·백화점 포인트, 판매자 등급별 플랫폼 수수료를 함께 계산해야 했습니다. 기존에는 KREAM에서 보관판매가를 확인하고 SMBS에서 환율을 찾은 뒤, 이 값을 **39개 업무 열의 Excel 장부**에 옮겨 원가와 마진을 계산했습니다. Excel은 PC 중심이라 매장에서 같은 판단을 이어가기에도 불편했습니다.
 
 정산은 더 번거로웠습니다. 플랫폼이 판매·정산 내역을 불편하게 제공해, **매입 기록과 판매 기록을 손으로 대조**해 실제 마진을 계산하고 세금 신고에 썼습니다.
 
-즉 매입 판단과 정산이 **수기 엑셀·PC에 묶여** 있었고, 계산이 복잡할수록 실수와 시간이 늘었습니다. 이 프로젝트는 그 업무를 **어디서든(모바일 포함) 검색 한 번으로 원가·마진이 자동 산출되고, 매입과 정산이 자동으로 매칭되는** 웹 시스템으로 옮긴 **실제 클라이언트 납품 사례**입니다.
+즉 매입 판단은 KREAM·SMBS·Excel로 나뉘어 있었고, 정산에는 매입 기록과 판매 기록을 대조하는 과정이 필요했습니다. 이 프로젝트는 상품·옵션 검색, 예상 원가·마진 확인, 매입 등록과 정산 매칭을 웹·모바일에서 이어갈 수 있게 만든 **실제 클라이언트 납품 사례**입니다.
 
-*For a reseller, buying is a math problem. Knowing the true KRW cost of goods bought in Japan/China/Europe means layering same-day FX, customs & VAT, broker and courier fees, card/department-store points, and tier-based platform fees — all managed by hand in a 42-column spreadsheet that only opened on a PC, so there was no way to judge "is this worth buying?" on the spot in a store. Settlement was worse: the platform exposed sales/settlement records awkwardly, so purchases and sales were reconciled by hand to compute real margin for tax filing. This is a client-delivered system that moved that work to the web — one search auto-computes cost and margin from anywhere (mobile included), and purchases auto-match to settlements.*
+*Previously, operators checked KREAM storage-sale prices, looked up SMBS exchange rates, and moved those values into a 39-field Excel ledger to calculate purchase cost and margin. Settlement also required reconciling purchase and sales records. This client-delivered system connects product and option search, expected cost and margin review, purchase registration, and settlement matching in a web and mobile workflow.*
 
 ---
 
@@ -39,7 +39,7 @@
 핵심은 **판단이 필요한 순간(매장에서 매입할 때)에, 계산을 사람이 아니라 시스템이 하게** 만드는 것이었습니다.
 
 - **웹 + 모바일 우선** — 엑셀/PC 종속을 끊고, 매장에서 폰으로 바로 원가·마진을 확인하도록 설계했습니다.
-- **검색 한 번 = 원가·마진 자동 산출** — 상품을 검색하면 시세를 가져와, 다통화 매입가를 당일 환율과 통관·부가세·수수료까지 반영해 **정확한 한화 원가와 예상 마진**으로 환산합니다. (엑셀 수식으로는 한계였던 부분)
+- **상품 검색에서 예상 마진 확인까지 연결** — 상품·옵션의 보관판매가와 SMBS 예상 환율을 가져와, 매입가와 통관·부가세·수수료 등의 비용 조건을 반영한 예상 원가와 마진을 계산합니다. 실제 카드 환율이 확인되면 해당 값을 우선해 손익을 다시 계산합니다.
 - **매입 ↔ 정산 자동 매칭** — 판매·정산 내역을 가져와 매입 기록과 연결하고, **세금 신고에 바로 쓸 수 있는 형태**로 내보냅니다.
 - **계약 우선(contract-first) 모노레포** — `web`·`api`·`shared`를 분리하고, 계산·검증 정책을 `shared`에 두어 웹과 API가 같은 스키마·타입을 공유하도록 했습니다.
 
@@ -104,12 +104,12 @@ graph TB
 
 *(기능의 "무엇"만 — 계산식·연동 방식은 제외)*
 
-- **다통화 매입 원가 자동 산출** — JPY/CNY/EUR 매입가를 당일 환율·통관·부가세·수수료를 반영해 한화 원가로 환산
+- **다통화 매입 원가 계산** — JPY/CNY/EUR 매입가에 SMBS 예상 환율·통관·부가세·수수료를 반영하고, 실제 카드 환율이 확인되면 손익을 다시 계산
 - **판매가 자동 설정** — 플랫폼 보관판매 최저가를 기준으로 판매가를 제안(사용자 수정 가능)
 - **매입 기록 관리** — 등록·조회·수정·상세, 오프라인/온라인 구매 방식별 입력
 - **매입 ↔ 정산 자동 매칭** — 판매·정산 내역을 매입 기록과 연결해 실제 마진 산출
 - **세금용 내보내기** — 정산 결과를 신고에 바로 쓸 수 있는 양식으로 export
-- **모바일 우선 반응형** — 매장에서 폰으로 즉시 매입 판단
+- **모바일 우선 반응형** — 매장에서 폰으로 보관판매가·예상 원가·마진을 확인
 
 ---
 
@@ -152,15 +152,15 @@ export type Money = z.infer<typeof Money>;
 
 **성과**
 
-- **실제 클라이언트에게 납품·운영**까지 마친 시스템입니다. 수기 엑셀·PC 종속 업무를 **웹/모바일 자동화**로 전환했습니다.
-- 엑셀 수식으로는 한계였던 **다통화·통관·수수료가 얽힌 원가 계산**을 검색 한 번으로 자동화해, 매장에서 즉시 매입 판단이 가능해졌습니다.
+- **실제 클라이언트에게 납품·운영**까지 마친 시스템입니다. KREAM·SMBS·Excel로 나뉘어 있던 매입 판단을 **웹·모바일의 한 흐름**으로 연결했습니다.
+- KREAM 보관판매가와 SMBS 예상 환율을 제품 안에서 연결해, 실제 카드 환율이 확인되기 전에도 매장에서 예상 원가와 마진을 확인할 수 있게 했습니다.
 - 매입 ↔ 정산을 자동 매칭해 **세금 신고까지 이어지는 흐름**을 만들었습니다.
 - 프론트엔드(웹/모바일)부터 API·DB·배포(VM·Docker·Cloudflare Tunnel·CI)까지 **혼자 end-to-end로 설계·구현·배포**했습니다.
 
 **한계 / 공개 범위**
 
 - **포트폴리오 에디션**이라 소스 코드·계산 산식·외부 연동은 공개하지 않습니다. 설계와 의사결정만 문서로 남깁니다.
-- 성능은 하네스로 측정했으나, 구체 수치는 클라이언트 운영 데이터라 공개하지 않습니다. 개선은 **구조(API 경계·요청 수) 중심**입니다.
+- 성능은 공개 코드와 같은 조건의 로컬 하네스로 측정하며, 운영 환경의 사용 시간·오류율·수익 개선률은 별도 근거 없이 주장하지 않습니다.
 
 ---
 
