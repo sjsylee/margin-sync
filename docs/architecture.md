@@ -40,7 +40,7 @@ VM (Docker Compose)
 pnpm workspace + Turborepo. 세 패키지로 관심사를 분리합니다.
 
 ```
-web/        Next.js 15 · React 19 · Tailwind · TanStack Query · react-hook-form
+web/        Next.js 15 · React 19 · Tailwind · react-hook-form
 api/        NestJS 11 · Prisma · PostgreSQL · nestjs-zod · passport-jwt · pino
 shared/     zod 스키마 + 파생 타입 + 계산 정책(비공개) — dist 패키지로 빌드
 infra/      docker-compose · cloudflared(tunnel) 설정 · scripts

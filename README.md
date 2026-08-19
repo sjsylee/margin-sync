@@ -59,7 +59,7 @@ graph TB
     end
 
     subgraph Vercel["Vercel"]
-        WEB["Next.js 15 (App Router)<br/>React 19 · TanStack Query<br/>react-hook-form + zod"]
+        WEB["Next.js 15 (App Router)<br/>React 19 · Tailwind<br/>react-hook-form + zod"]
     end
 
     subgraph Shared["packages/shared"]
@@ -168,7 +168,7 @@ export type Money = z.infer<typeof Money>;
 
 | 영역 | 스택 |
 |---|---|
-| Web | Next.js 15 (App Router) · React 19 · Tailwind · shadcn/ui · TanStack Query · react-hook-form + zod |
+| Web | Next.js 15 (App Router) · React 19 · Tailwind · shadcn/ui · react-hook-form + zod |
 | API | NestJS 11 · Prisma · PostgreSQL 16 · nestjs-zod · passport-jwt · bcrypt · pino |
 | Shared | zod 스키마 + 파생 타입 + 계산 정책(비공개) |
 | Infra | Docker Compose · Cloudflare Tunnel(cloudflared) · GitHub Actions → ghcr.io → SSH · Vercel(web) |
